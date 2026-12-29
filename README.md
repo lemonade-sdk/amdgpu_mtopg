@@ -11,21 +11,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/lemonade-sdk/mac_linuxgpu">mac_linuxgpu</a> ·
+  <a href="https://github.com/lemonade-sdk/amdgpu_mac">amdgpu_mac</a> ·
   <b>amdgpu_mtopg</b> ·
+  <a href="https://github.com/lemonade-sdk/loom-serve-mac">loom-serve-mac</a> ·
   <a href="https://github.com/Geramy/LSE">LemonSeed Engine</a>
 </p>
 
 ![amdgpu_mtopg monitoring an AMD Radeon AI PRO R9700 on macOS](assets/screenshot.png)
 
-<p align="center"><sub>An AMD Radeon AI PRO R9700 over Thunderbolt 5 on an Apple M5 Max, running <a href="https://github.com/lemonade-sdk/mac_linuxgpu">mac_linuxgpu</a>, while <a href="https://github.com/Geramy/LSE">LemonSeed Engine</a> runs Qwen3.8-27B inference.</sub></p>
+<p align="center"><sub>An AMD Radeon AI PRO R9700 over Thunderbolt 5 on an Apple M5 Max, running <a href="https://github.com/lemonade-sdk/amdgpu_mac">amdgpu_mac</a>, while <a href="https://github.com/Geramy/LSE">LemonSeed Engine</a> runs Qwen3.8-27B inference.</sub></p>
 
 A live GPU monitor for AMD GPUs on macOS. A native SwiftUI app with rolling
 charts for GPU load and memory activity, and readouts for VRAM, clocks,
 sensors, throttling and the PCIe link.
 
-On [mac_linuxgpu](https://github.com/lemonade-sdk/mac_linuxgpu) (the
-unmodified upstream Linux amdgpu driver running in a DriverKit extension) it
+On [amdgpu_mac](https://github.com/lemonade-sdk/amdgpu_mac) (formerly
+`mac_linuxgpu`, the unmodified upstream Linux amdgpu driver running in a
+DriverKit extension) it
 reads the upstream driver's own telemetry: the device's sysfs attributes and
 `AMDGPU_INFO`, the same data `amdgpu_top` reads on Linux. The reads go through
 the driver's read-only observer client. It also supports the earlier
@@ -40,7 +42,7 @@ and a field the firmware does not fill shows as `n/a`.
 
 - macOS 14 or later on Apple Silicon.
 - An AMD GPU driven by one of:
-  - **mac_linuxgpu 0.1.125 or later** for the Linux data paths (sysfs and
+  - **[amdgpu_mac](https://github.com/lemonade-sdk/amdgpu_mac/releases/latest) 0.1.125 or later** (formerly `mac_linuxgpu`) for the Linux data paths (sysfs and
     `AMDGPU_INFO` through the observer). 0.1.125 is the first release whose
     observer client keeps its read-only role, so earlier releases refuse the
     reads; a dext without the observer reads at all shows "predates the
@@ -51,18 +53,21 @@ The monitor is read-only. It submits no GPU work and changes no driver state.
 It needs no entitlements (an IOKit user-client read needs none) and makes no
 network connections.
 
-## Install
+## Install (Signed Release)
 
 1. Download `amdgpu_mtopg-<version>.dmg` from
-   [Releases](https://github.com/lemonade-sdk/amdgpu_mtopg/releases).
+   [Releases](https://github.com/lemonade-sdk/amdgpu_mtopg/releases/latest).
 2. Optionally check it against the `.sha256` file next to it:
    `shasum -a 256 -c amdgpu_mtopg-<version>.dmg.sha256`
 3. Open the disk image and drag **amdgpu_mtopg** to **Applications**.
 4. Launch it from Applications.
 
-Release builds are signed with a Developer ID and notarized by Apple, with
-the notarization ticket stapled to both the app and the disk image, so
-Gatekeeper opens them without prompts.
+Official release builds are **signed with an Apple Developer ID Application
+distribution certificate (`Geramy Loveless`, Team ID `YBQ9BU6Q6F`) and
+notarized by Apple**, with the notarization ticket stapled to both
+`amdgpu_mtopg.app` and the disk image. They pass Gatekeeper and are directly
+installable and usable on standard Apple Silicon Macs with SIP enabled — no
+prompts or build from source required.
 
 The window shows the panels of whichever driver the selected GPU is bound to.
 Esc or closing the window quits.
@@ -223,10 +228,10 @@ CI runs the build, both checks and the layout diff on every push.
 
 ## Data source
 
-**mac_linuxgpu**: `IOServiceGetMatchingServices("MacLinuxGPU")`, one
+**amdgpu_mac** (IOKit service `MacLinuxGPU`): `IOServiceGetMatchingServices("MacLinuxGPU")`, one
 persistent `IOServiceOpen(..., 1)` observer connection per GPU, and
-`IOConnectCallMethod` on these selectors (defined in mac_linuxgpu
-[`dext/sources/session_state.h`](https://github.com/lemonade-sdk/mac_linuxgpu/blob/main/dext/sources/session_state.h)):
+`IOConnectCallMethod` on these selectors (defined in `amdgpu_mac`
+[`dext/sources/session_state.h`](https://github.com/lemonade-sdk/amdgpu_mac/blob/main/dext/sources/session_state.h)):
 
 | selector | payload |
 |---|---|
@@ -282,11 +287,15 @@ driver headers. The IOKit iterator and connections are released on exit.
 
 ## Related projects
 
-- **[mac_linuxgpu](https://github.com/lemonade-sdk/mac_linuxgpu):** the
+- **[amdgpu_mac](https://github.com/lemonade-sdk/amdgpu_mac):** the
   unmodified upstream Linux `amdgpu` + `amdkfd` driver running on macOS in a
-  DriverKit extension. It provides the telemetry this monitor reads.
+  DriverKit extension (Developer ID signed, notarized, and stapled). It
+  provides the telemetry this monitor reads.
+- **[loom-serve-mac](https://github.com/lemonade-sdk/loom-serve-mac):**
+  Developer ID signed and notarized Apple Silicon `loom-serve` releases for
+  [Lemonade](https://github.com/lemonade-sdk/lemonade) on `amdgpu_mac`.
 - **[LemonSeed Engine](https://github.com/Geramy/LSE):** LLM inference on AMD
-  GPUs through HRX/Loom. It runs on mac_linuxgpu, and its HumanEval+ results
+  GPUs through HRX/Loom. It runs on `amdgpu_mac`, and its HumanEval+ results
   on the R9700 are below.
 
 ![LemonSeed Engine HumanEval+ on AMD R9700](https://raw.githubusercontent.com/Geramy/LSE/master/docs/benchmarks/flashprefill-humaneval-32k.png)
